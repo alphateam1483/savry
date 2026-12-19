@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Savry — Pocket Money &amp; Savings Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="assets/savry-icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="intro-splash" class="intro-splash" aria-label="Savry intro animation">
+    <div class="intro-splash-inner">
+      <video id="intro-video" class="intro-video" src="assets/savry-logo-animation.mp4" poster="assets/savry-logo.png" autoplay muted playsinline preload="auto"></video>
+    </div>
+    <button type="button" id="intro-skip-btn" class="intro-skip-btn">Skip</button>
+  </div>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  <div id="vanta-bg" class="vanta-bg" aria-hidden="true"></div>
+  <div class="bg-motion-layer" aria-hidden="true">
+    <svg class="bg-motion-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+      <circle class="bm-orbit bm-orbit-1" cx="160" cy="180" r="78" fill="none" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="10 14"/>
+      <circle class="bm-orbit bm-orbit-2" cx="1040" cy="240" r="96" fill="none" stroke="#16A34A" stroke-width="1.5" stroke-dasharray="8 16"/>
+      <circle class="bm-pulse-ring" cx="920" cy="620" r="54" fill="none" stroke="#22C55E" stroke-width="1.5"/>
+      <g class="bm-float-1" fill="#16A34A" font-family="Poppins, sans-serif" font-weight="700">
+        <text x="110" y="540" font-size="28" opacity="0.16">₹</text>
+        <text x="240" y="340" font-size="22" opacity="0.14">+</text>
+      </g>
+      <g class="bm-float-2" fill="#15803D" font-family="Poppins, sans-serif" font-weight="700">
+        <text x="1080" y="520" font-size="30" opacity="0.15">₹</text>
+        <text x="960" y="130" font-size="24" opacity="0.14">+</text>
+      </g>
+    </svg>
+  </div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="36" height="36">
+            <defs>
+              <linearGradient id="sv-g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22C55E"/>
+                <stop offset="1" stop-color="#14532D"/>
+              </linearGradient>
+            </defs>
+            <rect class="sv-tile" width="200" height="200" rx="52" fill="url(#sv-g)"/>
+            <circle cx="100" cy="100" r="46" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="14"/>
+            <circle class="sv-ring" cx="100" cy="100" r="46" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-dasharray="217 289" transform="rotate(-90 100 100)"/>
+            <path class="sv-tick" d="M 80 102 L 95 117 L 122 86" fill="none" stroke="#BBF7D0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">savry</span>
+        <span class="brand-tagline">Save smart. Spend savvy.</span>
+      </div>
+
+      <div class="header-actions">
+        <span id="header-greeting" class="header-greeting" hidden></span>
+        <div class="header-menu-wrap">
+        <button
+          type="button"
+          id="menu-toggle-btn"
+          class="btn btn-secondary menu-btn"
+          aria-expanded="false"
+          aria-controls="header-menu"
+        >
+          Menu
+        </button>
+        <div id="header-menu" class="header-menu" hidden>
+          <button type="button" id="menu-sample-btn" class="menu-item">Load sample data</button>
+          <button type="button" id="menu-reset-btn" class="menu-item menu-item-danger">Reset all data</button>
+        </div>
+      </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <div id="storage-warning" class="storage-banner" role="alert" hidden>
+      Your browser is blocking saved data, so changes will be lost on refresh.
+    </div>
+
+    <!-- Left column on laptop (Dashboard) -->
+    <div class="col-dashboard">
+      <!-- Alerts (F6) -->
+      <section class="section-block" id="overview-section" aria-labelledby="alerts-heading">
+        <h2 id="alerts-heading" class="sr-only">Smart alerts</h2>
+        <div id="alerts-list" class="alerts-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Goal card (F5) -->
+      <section class="card goal-card" aria-labelledby="goal-heading">
+        <div class="card-header-row">
+          <h2 id="goal-heading" class="card-title">Savings goal</h2>
+          <span id="goal-reached-badge" class="badge-goal-reached" hidden>Goal reached 🎉</span>
+        </div>
+
+        <div id="goal-display" class="goal-display">
+          <p id="goal-empty-msg" class="muted-text">Set a savings goal to track your progress.</p>
+          <div id="goal-active-wrap" hidden>
+            <div class="goal-meta-row">
+              <strong id="goal-title-text" class="goal-name"></strong>
+              <span id="goal-date-text" class="goal-date"></span>
+            </div>
+            <div
+              id="goal-progress-bar"
+              class="progress-track"
+              role="progressbar"
+              aria-valuenow="0"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-label="Savings goal progress"
+            >
+              <div id="goal-progress-fill" class="progress-fill"></div>
+            </div>
+            <p id="goal-stats-text" class="goal-stats"></p>
+          </div>
+        </div>
+
+        <p class="definition-note">Saved so far = current balance = total received &minus; total spent.</p>
+
+        <form id="goal-form" class="goal-form" novalidate>
+          <div class="goal-fields-grid">
+            <div class="field">
+              <label for="goal-name">Goal name (optional)</label>
+              <input type="text" id="goal-name" name="goalName" maxlength="40" placeholder="e.g. Headphones">
+              <span id="goal-name-error" class="field-error" role="alert" hidden></span>
+            </div>
+            <div class="field">
+              <label for="goal-amount">Target amount (₹)</label>
+              <input type="text" inputmode="decimal" id="goal-amount" name="goalAmount" placeholder="e.g. 2000">
+              <span id="goal-amount-error" class="field-error" role="alert" hidden></span>
+            </div>
+            <div class="field">
+              <label for="goal-date">Target date</label>
+              <input type="date" id="goal-date" name="goalDate">
+              <span id="goal-date-error" class="field-error" role="alert" hidden></span>
+            </div>
+          </div>
+          <div class="goal-actions">
+            <button type="submit" id="goal-save-btn" class="btn btn-primary">Save goal</button>
+            <button type="button" id="goal-clear-btn" class="btn btn-secondary" hidden>Clear goal</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Summary cards (F5) -->
+      <section class="summary-grid" aria-label="Money summary">
+        <div class="card summary-card" id="card-received">
+          <span class="summary-label">Total received</span>
+          <strong id="summary-received" class="summary-value value-in">₹0</strong>
+        </div>
+        <div class="card summary-card" id="card-spent">
+          <span class="summary-label">Total spent</span>
+          <strong id="summary-spent" class="summary-value value-out">₹0</strong>
+        </div>
+        <div class="card summary-card" id="card-balance">
+          <span class="summary-label">Current balance</span>
+          <strong id="summary-balance" class="summary-value">₹0</strong>
+        </div>
+      </section>
+
+      <!-- Spending by category chart (F5) -->
+      <section class="card chart-card" id="chart-section" aria-labelledby="chart-heading">
+        <h2 id="chart-heading" class="card-title">Spending by category</h2>
+        <p id="chart-empty" class="muted-text">Add an expense to see your chart.</p>
+        <p id="chart-fallback-notice" class="muted-text" hidden>Showing category breakdown list.</p>
+        <div class="chart-content">
+          <div id="chart-canvas-wrap" class="chart-canvas-wrap" hidden>
+            <canvas id="category-chart" aria-label="Spending by category chart"></canvas>
+          </div>
+          <ul id="chart-legend" class="chart-legend"></ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right column on laptop (Form + History) -->
+    <div class="col-activity">
+      <!-- Add / Edit transaction form (F1, F3) -->
+      <section class="card form-card" id="tx-form-section" aria-labelledby="tx-form-heading">
+        <h2 id="tx-form-heading" class="card-title">Add transaction</h2>
+        <form id="tx-form" novalidate>
+          <div class="field">
+            <span class="field-label" id="tx-type-label">Money in / out</span>
+            <div class="type-toggle" role="radiogroup" aria-labelledby="tx-type-label">
+              <label class="type-option">
+                <input type="radio" name="txType" value="out" checked>
+                <span class="type-pill type-pill-out">Out (Spent)</span>
+              </label>
+              <label class="type-option">
+                <input type="radio" name="txType" value="in">
+                <span class="type-pill type-pill-in">In (Received)</span>
+              </label>
+            </div>
+            <span id="tx-type-error" class="field-error" role="alert" hidden></span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="tx-date">Date</label>
+              <input type="date" id="tx-date" name="txDate">
+              <span id="tx-date-error" class="field-error" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="tx-category">Category</label>
+              <select id="tx-category" name="txCategory"></select>
+              <span id="tx-category-error" class="field-error" role="alert" hidden></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="tx-amount">Amount (₹)</label>
+            <input type="text" inputmode="decimal" id="tx-amount" name="txAmount" placeholder="e.g. 50 or 125.50">
+            <span id="tx-amount-error" class="field-error" role="alert" hidden></span>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="tx-note">Note (optional)</label>
+              <span id="tx-note-counter" class="char-counter">0/100</span>
+            </div>
+            <input type="text" id="tx-note" name="txNote" maxlength="100" placeholder="e.g. Samosa, Metro card, Notebook">
+            <span id="tx-note-error" class="field-error" role="alert" hidden></span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="tx-submit-btn" class="btn btn-primary">Add transaction</button>
+            <button type="button" id="tx-cancel-btn" class="btn btn-secondary" hidden>Cancel</button>
+          </div>
+          <p id="tx-status" class="status-msg" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- History with filters (F2, F3, F4) -->
+      <section class="card history-card" id="history-section" aria-labelledby="history-heading">
+        <div class="history-header">
+          <h2 id="history-heading" class="card-title">History</h2>
+          <p class="filter-note">Filters change the list only, not your totals.</p>
+        </div>
+
+        <div class="ecom-search-wrap">
+          <div class="search-input-box">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <label for="filter-search" class="sr-only">Search note or category</label>
+            <input type="search" id="filter-search" class="ecom-search-input" placeholder="Search by note or category (e.g. Samosa, Books)...">
+            <button type="button" id="filter-search-clear" class="search-clear-btn" aria-label="Clear search" hidden>&times;</button>
+          </div>
+
+          <div class="ecom-toolbar">
+            <div class="type-chips" role="group" aria-label="Filter by type">
+              <button type="button" class="chip-btn is-active" data-filter-type="all">All</button>
+              <button type="button" class="chip-btn" data-filter-type="in">In</button>
+              <button type="button" class="chip-btn" data-filter-type="out">Out</button>
+            </div>
+
+            <div class="ecom-toolbar-right">
+              <button type="button" id="filter-drawer-toggle" class="btn btn-secondary btn-filter-toggle" aria-expanded="false" aria-controls="filter-drawer">
+                <span>Filters</span>
+                <span id="filter-active-badge" class="filter-badge" hidden>0</span>
+              </button>
+
+              <label for="filter-sort" class="sr-only">Sort transactions</label>
+              <select id="filter-sort" class="sort-select" aria-label="Sort transactions">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="amount-desc">Amount: High to Low</option>
+                <option value="amount-asc">Amount: Low to High</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="filter-drawer" class="filter-drawer" hidden>
+            <div class="filters-row">
+              <div class="field">
+                <label for="filter-category">Category</label>
+                <select id="filter-category"></select>
+              </div>
+              <div class="field">
+                <label for="filter-type">Type</label>
+                <select id="filter-type">
+                  <option value="all">All</option>
+                  <option value="in">In</option>
+                  <option value="out">Out</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filters-row">
+              <div class="field">
+                <label for="filter-from">From</label>
+                <input type="date" id="filter-from">
+              </div>
+              <div class="field">
+                <label for="filter-to">To</label>
+                <input type="date" id="filter-to">
+              </div>
+            </div>
+            <p id="filter-date-error" class="field-error" role="alert" hidden></p>
+
+            <div class="drawer-footer">
+              <div class="date-presets" role="group" aria-label="Quick date ranges">
+                <button type="button" class="preset-btn" data-preset="7d">Last 7 days</button>
+                <button type="button" class="preset-btn" data-preset="30d">Last 30 days</button>
+                <button type="button" class="preset-btn" data-preset="all">All time</button>
+              </div>
+              <button type="button" id="filter-clear-btn" class="btn btn-secondary btn-clear-filters">Clear filters</button>
+            </div>
+          </div>
+
+          <div id="active-filter-chips" class="active-chips-bar" hidden></div>
+        </div>
+
+        <p id="history-count" class="history-count"></p>
+
+        <div id="history-empty" class="empty-state" hidden>
+          <p>No transactions yet. Add your first one above, or use Menu to load sample data.</p>
+        </div>
+
+        <p id="history-no-match" class="muted-text" hidden>No transactions match these filters.</p>
+
+        <ul id="history-list" class="history-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/savry-icon.svg" alt="" width="20" height="20">
+        <span>Savry</span>
+      </div>
+      <p class="footer-notice">Savry saves your data only in this browser. Use fictional data for this demo.</p>
+    </div>
+  </footer>
+
+  <!-- Bottom navigation bar -->
+  <nav class="bottom-nav" aria-label="Bottom navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-nav-btn is-active" data-target="overview-section" aria-current="page">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20h14V9.5"/>
+        </svg>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-target="chart-section">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12A9 9 0 1 1 12 3v9z"/>
+          <path d="M16 3.5A9 9 0 0 1 20.5 8H16z"/>
+        </svg>
+        <span>Chart</span>
+      </button>
+      <button type="button" class="bottom-nav-btn bottom-nav-add" data-target="tx-form-section" data-focus="tx-amount">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"/>
+          <path d="M5 12h14"/>
+        </svg>
+        <span>Add</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-target="history-section">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 6h13"/>
+          <path d="M8 12h13"/>
+          <path d="M8 18h13"/>
+          <circle cx="3.5" cy="6" r="1"/>
+          <circle cx="3.5" cy="12" r="1"/>
+          <circle cx="3.5" cy="18" r="1"/>
+        </svg>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- First-visit Welcome Pop-up -->
+  <div id="welcome-backdrop" class="dialog-backdrop" hidden>
+    <div id="welcome-dialog" class="dialog-box welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <h2 id="welcome-title" class="welcome-title">Welcome to Savry 👋</h2>
+      <p class="welcome-question">What should we call you? Use a first name or a fictional name.</p>
+      <form id="welcome-form" class="welcome-form" novalidate>
+        <div class="field">
+          <label for="welcome-name-input" class="sr-only">Your name or fictional name</label>
+          <input
+            type="text"
+            id="welcome-name-input"
+            maxlength="30"
+            autocomplete="off"
+            placeholder="e.g. Aarav or Priya"
+          >
+          <span id="welcome-name-error" class="field-error" role="alert" hidden></span>
+        </div>
+        <button type="submit" id="welcome-continue-btn" class="btn btn-primary welcome-continue-btn">Continue</button>
+      </form>
+      <a href="#" id="welcome-skip-link" class="welcome-skip-link">Skip for now</a>
+    </div>
+  </div>
+
+  <!-- In-page confirmation dialog -->
+  <div id="confirm-backdrop" class="dialog-backdrop" hidden>
+    <div class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="confirm-message">
+      <p id="confirm-message" class="dialog-message"></p>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="vendor/three.r134.min.js"></script>
+  <script defer src="vendor/vanta.birds.min.js"></script>
+  <script defer src="vendor/chart.umd.min.js"></script>
+  <script defer src="js/calc.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/validate.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/welcome.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

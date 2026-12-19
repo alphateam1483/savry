@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Savry — Unit Tests</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      max-width: 820px;
+      margin: 24px auto;
+      padding: 0 16px;
+      color: #0F172A;
+      background: #F8FAFC;
+    }
+    h1 { color: #14532D; margin-bottom: 4px; }
+    .summary { font-weight: 700; margin-bottom: 16px; font-size: 16px; }
+    .pass { color: #15803D; }
+    .fail { color: #B91C1C; }
+    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    li {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Savry Calculation &amp; Validation Tests</h1>
+  <p id="summary" class="summary">Running...</p>
+  <ul id="results"></ul>
+
+  <script src="js/calc.js"></script>
+  <script src="js/validate.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const calc = window.Savry.calc;
+      const validate = window.Savry.validate;
+      const TODAY = '2026-12-12';
+
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      let passed = 0;
+      let failed = 0;
+
+      function assert(name, condition, detail) {
+        const li = document.createElement('li');
+        if (condition) {
+          passed++;
+          li.innerHTML = '<strong class="pass">PASS</strong> — ' + name;
+        } else {
+          failed++;
+          li.innerHTML = '<strong class="fail">FAIL</strong> — ' + name + (detail ? ' (' + detail + ')' : '');
+        }
+        resultsEl.appendChild(li);
+      }
+
+      // Test 1: Empty form validation
+      const t1 = validate.validateTransactionInput({ date: '', type: 'out', category: '', amount: '', note: '' }, TODAY);
+      assert('Test 1: Empty form rejected with errors on date, category, amount',
+        !t1.valid && Boolean(t1.errors.date) && Boolean(t1.errors.category) && Boolean(t1.errors.amount));
+
+      // Test 2: Invalid amounts
+      ['-50', '0', 'abc', '1e3', '10.555'].forEach(function (bad) {
+        const r = validate.validateAmount(bad);
+        assert('Test 2: Amount "' + bad + '" rejected', !r.ok);
+      });
+
+      // Test 3: Invalid & future dates
+      const t3a = validate.validateTransactionInput({ date: '2026-02-31', type: 'out', category: 'Snacks', amount: '50', note: '' }, TODAY);
+      const t3b = validate.validateTransactionInput({ date: '2026-12-13', type: 'out', category: 'Snacks', amount: '50', note: '' }, TODAY);
+      assert('Test 3: 2026-02-31 and future date 2026-12-13 rejected', !t3a.valid && !t3b.valid);
+
+      // Test 4: Totals
+      const sampleTxs = [
+        { id: '1', date: '2026-12-01', type: 'in', category: 'Pocket money', amountPaise: 150000, note: '', createdAt: 1 },
+        { id: '2', date: '2026-12-02', type: 'out', category: 'Snacks', amountPaise: 27000, note: '', createdAt: 2 },
+        { id: '3', date: '2026-12-03', type: 'out', category: 'Travel', amountPaise: 15000, note: '', createdAt: 3 },
+        { id: '4', date: '2026-12-04', type: 'out', category: 'Books', amountPaise: 12000, note: 'Notebook', createdAt: 4 },
+        { id: '5', date: '2026-12-05', type: 'out', category: 'Entertainment', amountPaise: 6000, note: '', createdAt: 5 }
+      ];
+      const totals = calc.computeTotals(sampleTxs);
+      assert('Test 4: Totals Received ₹1,500, Spent ₹600, Balance ₹900',
+        totals.receivedPaise === 150000 && totals.spentPaise === 60000 && totals.balancePaise === 90000);
+
+      // Test 5: Category shares
+      const shares = calc.computeCategoryShares(sampleTxs);
+      assert('Test 5: Category shares Snacks 45%, Travel 25%, Books 20%, Entertainment 10%',
+        shares.length === 4 &&
+        shares[0].category === 'Snacks' && shares[0].percentage === 45 &&
+        shares[1].category === 'Travel' && shares[1].percentage === 25 &&
+        shares[2].category === 'Books' && shares[2].percentage === 20 &&
+        shares[3].category === 'Entertainment' && shares[3].percentage === 10);
+
+      // Test 6 & 7: Goal ₹2,000 by 1 Jan 2027 with balance ₹900
+      const goal = { name: 'Headphones', targetPaise: 200000, targetDate: '2027-01-01' };
+      const gp = calc.computeGoalProgress(totals.balancePaise, goal);
+      const alerts = calc.computeAlerts(sampleTxs, goal, TODAY);
+      const alertA = alerts.find(function (a) { return a.id === 'goal-daily'; });
+      const alertB = alerts.find(function (a) { return a.id === 'category-share'; });
+
+      assert('Test 6: Alert B says "Snacks are 45% of your spending."',
+        alertB && alertB.text === 'Snacks are 45% of your spending.' && alertB.kind === 'warning');
+      assert('Test 7: Goal progress 45%, Alert A says "Save ₹55 a day to reach your goal in 20 days."',
+        gp.percent === 45 && gp.remainingPaise === 110000 &&
+        alertA && alertA.text === 'Save \u20B955 a day to reach your goal in 20 days.');
+
+      // Test 11: Filter by Out + Books + date range
+      const filtered = calc.filterTransactions(sampleTxs, {
+        type: 'out', category: 'Books', fromDate: '2026-12-01', toDate: '2026-12-06', search: ''
+      });
+      assert('Test 11: Filter Out + Books + date range returns 1 matching row',
+        filtered.length === 1 && filtered[0].id === '4');
+
+      // Test 13: Goal date = today with shortfall
+      const alertsToday = calc.computeAlerts(sampleTxs, { name: 'Test', targetPaise: 200000, targetDate: TODAY }, TODAY);
+      const alertTodayA = alertsToday.find(function (a) { return a.id === 'goal-daily'; });
+      assert('Test 13: Goal date = today shows "Your goal date is today. You\'re ₹1,100 short."',
+        alertTodayA && alertTodayA.text === "Your goal date is today. You're \u20B91,100 short.");
+
+      // Test 14: Goal date in the past
+      const alertsPast = calc.computeAlerts(sampleTxs, { name: 'Test', targetPaise: 200000, targetDate: '2026-12-01' }, TODAY);
+      const alertPastA = alertsPast.find(function (a) { return a.id === 'goal-daily'; });
+      assert('Test 14: Past goal date shows passed message without crash',
+        alertPastA && alertPastA.text.indexOf('Your goal date has passed.') === 0);
+
+      // Test 15: Balance above target
+      const gpOver = calc.computeGoalProgress(250000, goal);
+      const alertsOver = calc.computeAlerts(
+        [{ id: '1', date: TODAY, type: 'in', category: 'Pocket money', amountPaise: 250000, note: '', createdAt: 1 }],
+        goal,
+        TODAY
+      );
+      const alertOverA = alertsOver.find(function (a) { return a.id === 'goal-daily'; });
+      assert('Test 15: Balance above target -> 100% and goal reached message',
+        gpOver.percent === 100 && gpOver.reached && alertOverA && alertOverA.text === "You've reached your goal. Great work!");
+
+      // Test 16: No expenses yet
+      const noExpShares = calc.computeCategoryShares([{ id: '1', date: TODAY, type: 'in', category: 'Gift', amountPaise: 50000, note: '', createdAt: 1 }]);
+      assert('Test 16: No expenses -> empty shares, no NaN',
+        noExpShares.length === 0 && calc.formatINR(0) === '\u20B90');
+
+      // Test 17: Spent more than received
+      const negTxs = [
+        { id: '1', date: TODAY, type: 'in', category: 'Pocket money', amountPaise: 50000, note: '', createdAt: 1 },
+        { id: '2', date: TODAY, type: 'out', category: 'Food', amountPaise: 80000, note: '', createdAt: 2 }
+      ];
+      const negTotals = calc.computeTotals(negTxs);
+      const negProgress = calc.computeGoalProgress(negTotals.balancePaise, goal);
+      const negAlerts = calc.computeAlerts(negTxs, goal, TODAY);
+      const alertC = negAlerts.find(function (a) { return a.id === 'balance-warning'; });
+      assert('Test 17: Negative balance shows Alert C and 0% goal progress',
+        negTotals.balancePaise === -30000 &&
+        negProgress.percent === 0 &&
+        alertC && alertC.text === "You've spent \u20B9300 more than you've received.");
+
+      // Test formatting INR with paise & no -0
+      assert('Formatting: ₹1,25,000.50 and no -0',
+        calc.formatINR(12500050) === '\u20B91,25,000.50' && calc.formatINR(-0) === '\u20B90');
+
+      summaryEl.textContent = passed + ' passed, ' + failed + ' failed (total ' + (passed + failed) + ')';
+      summaryEl.className = 'summary ' + (failed === 0 ? 'pass' : 'fail');
+    })();
+  </script>
+</body>
+</html>
