@@ -39,12 +39,26 @@ Savry is a lightweight, mobile-first web app that helps students log pocket mone
 - **Daily saving needed:** `ceil((target − balance) / daysLeft)` rounded up to the next whole rupee.
 - **Category share:** `round(categorySpent / totalSpent × 100)` for all Money out transactions.
 
-## Screenshots
+## AI disclosure and tools used
 
-- Phone view (360 × 640): `[add screenshot]`
-- Laptop view (1280 × 800): `[add screenshot]`
-- Form with validation errors: `[add screenshot]`
-- Smart alerts: `[add screenshot]`
+**AI tools and app builders**
+
+- **Google Antigravity** (AI app builder), using **<<< exact model name shown in Antigravity >>>**: generated the app code (HTML, CSS and JavaScript) from my build specification.
+- **Claude by Anthropic**: planning, build specification, logo and icon design, welcome pop-up prompt, README review, and video script help.
+
+I wrote the problem plan and requirements, reviewed the AI output, tested the app, and chose the final features myself.
+
+**Libraries and fonts**
+
+- **Chart.js v4** (local build in `vendor/chart.umd.min.js`): spending-by-category chart.
+- **Poppins** font (Google Fonts, with system font fallback).
+
+**Other tools**
+
+- **GitHub**: code hosting.
+- **Vercel**: live app hosting.
+
+All sample data is fictional. No API keys, passwords or secrets are used.
 
 ## Tools and libraries used
 
